@@ -1,8 +1,8 @@
 {
   "settings": {
     "usd_kwd": 0.3075,
-    "dealer_premium_pct": 2.267,
-    "spread_pct": 0.811,
+    "dealer_premium_pct": 2.265,
+    "spread_pct": 0.809,
     "target_pct": 5.0,
     "max_open_lots": 15,
     "ladder_gap_pct": 1.5,
@@ -140,6 +140,13 @@
       "grams": 2.0,
       "price": 36.6675,
       "source": "hold"
+    },
+    {
+      "date": "2026-12-01",
+      "grams": 2.0,
+      "price": 36.467,
+      "source": "hold",
+      "extra": true
     }
   ],
   "core_sales": [],

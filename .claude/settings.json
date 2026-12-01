@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "WebSearch",
+      "WebFetch",
+      "ArtifactData",
+      "Artifact",
+      "mcp__claude-code-remote__update_trigger",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__list_triggers",
+      "mcp__claude-code-remote__get_environment",
+      "mcp__claude-code-remote__update_environment"
+    ]
+  }
+}

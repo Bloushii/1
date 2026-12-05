@@ -81,9 +81,9 @@ def xirr(flows):
         lo, hi = (m, hi) if npv(m) > 0 else (lo, m)
     return m
 
-def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=True, trim=(85, 30, .5), trail=None, rebuy=None, cap=S.get("max_mult", 4), gap=.015, xcool=0, mcap=None, rally=None, log=None):
+def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=True, trim=(85, 30, .5), trail=None, rebuy=None, cap=S.get("max_mult", 4), gap=.015, xcool=0, mcap=None, rally=None, split=None, log=None):
     # يرجع العائد السنوي. الأيام أرقام تداول (كل يوم تداول = 1.4 يوم تقويم تقريباً)
-    g = cost = 0.0; last = lastpx = lastsell = sellpx = lastx = waitst = waitpx = None; flows = []; peak = 0; reserve = 0.0; buys = []
+    g = cost = 0.0; last = lastpx = lastsell = sellpx = lastx = waitst = waitpx = None; flows = []; peak = 0; reserve = 0.0; buys = []; pend = None
     for i in range(i0, i1):
         day = i * 1.4; px = C[i] * F; spx = px * SP
         if g > 0:
@@ -102,6 +102,13 @@ def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=Tru
         if rebuy and reserve > 0 and px <= sellpx * (1 - rebuy / 100):
             g += reserve / px; cost += reserve; reserve = 0
         q = 0
+        if pend:  # فكرة 5 ديسمبر (من تصرف المستخدم 30 نوفمبر): باقي الشروة الثابتة ينشرى لما ينزل السعر split[1]، أو بآخر المهلة لو split[3]
+            pq, ppx, pdl = pend
+            if px <= ppx or (day >= pdl and split[3]):
+                g += pq; cost += pq * px; lastpx = px; flows.append((day, -pq * px)); buys.append((day, pq)); pend = None
+                if log is not None: log.append((day, pq * px))
+            elif day >= pdl:
+                pend = None
         due = last is None or day - last >= every
         if due and rally:  # فكرة 28 نوفمبر: بعد صعدة سريعة (rally[0] خلال 3 أيام) نأجل الشروة الثابتة لين يرجع السعر تحت سعر يوم التأجيل أو تخلص rally[1] أيام تقويم
             if waitst is None and i >= 3 and C[i] / min(C[i - 3:i]) - 1 >= rally[0]:
@@ -118,6 +125,8 @@ def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=Tru
             q *= mult(I, C, i, scale, power, cap)
             if mcap:  # سقف قرامات خلال 30 يوم (فكرة 21 نوفمبر: سقف الميزانية الشهرية)
                 used = sum(u for d, u in buys if day - d < 30); q = max(0, min(q, mcap - used))
+        if q and due and split:
+            pend = (q * (1 - split[0]), px * (1 - split[1]), day + split[2]); q *= split[0]
         if q:
             g += q; cost += q * px; lastpx = px; flows.append((day, -q * px)); buys.append((day, q))
             if log is not None: log.append((day, q * px))
@@ -163,6 +172,8 @@ CANDIDATES = {
     "بدون بيع": dict(trim=None),
     "أسبوعي": dict(every=7),
     "شهري": dict(every=30),
+    "جديد 5 ديسمبر: نص الشروة + الباقي على نزول 1% خلال 14 يوم وإلا ينشرى": dict(split=(.5, .01, 14, True)),
+    "جديد 5 ديسمبر: نص الشروة + الباقي على نزول 1% خلال 14 يوم وإلا يتلغى": dict(split=(.5, .01, 14, False)),
 }
 
 def stats(rs):

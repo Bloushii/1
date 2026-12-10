@@ -1,8 +1,8 @@
 {
   "settings": {
     "usd_kwd": 0.3075,
-    "dealer_premium_pct": 1.695,
-    "spread_pct": 0.775,
+    "dealer_premium_pct": 1.403,
+    "spread_pct": 1.05,
     "target_pct": 5.0,
     "max_open_lots": 15,
     "ladder_gap_pct": 1.5,

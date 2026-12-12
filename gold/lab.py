@@ -44,7 +44,9 @@ def indicators(C):
     for i in range(21, n):
         rs = [math.log(C[j] / C[j - 1]) for j in range(i - 19, i + 1)]; m = sum(rs) / 20
         vol20[i] = math.sqrt(sum((x - m) ** 2 for x in rs) / 19)
-    return dict(rsi=rsi, s50=s50, s200=s200, low20=low20, hi250=hi250, vol20=vol20)
+    out = dict(rsi=rsi, s50=s50, s200=s200, low20=low20, hi250=hi250, vol20=vol20)
+    for k in (100, 150, 250, 300): out[f"s{k}"] = sma(k)  # فكرة 12 ديسمبر: طول المتوسط اللي نقيس عليه المضاعف
+    return out
 
 def score(I, C, i):
     s = 0
@@ -61,6 +63,9 @@ def dip(I, C, i):
 def mult(I, C, i, scale, power=12, cap=S.get("max_mult", 4)):
     if scale == "none": return 1
     if scale == "sma": return max(.25, min(cap, (I["s200"][i] / C[i]) ** power))  # cap: أعلى مضاعف (الحي max_mult = 8 من 14 نوفمبر)
+    if scale.startswith("sma") and scale[3:].isdigit():  # فكرة 12 ديسمبر: نفس المضاعف بس على متوسط غير 200 يوم
+        ref = I[f"s{scale[3:]}"][i]
+        return max(.25, min(cap, (ref / C[i]) ** power)) if ref else 1
     if scale == "deep":
         dd = 1 - C[i] / I["hi250"][i]; return 3 if dd >= .2 else 2 if dd >= .1 else 1
     if scale == "vol":  # يشتري أكثر وقت التذبذب العالي (خوف السوق) تحت المتوسط
@@ -172,6 +177,8 @@ CANDIDATES = {
     "بدون بيع": dict(trim=None),
     "أسبوعي": dict(every=7),
     "شهري": dict(every=30),
+    "جديد 12 ديسمبر: المضاعف على متوسط 150": dict(scale="sma150"),
+    "جديد 12 ديسمبر: المضاعف على متوسط 250": dict(scale="sma250"),
     "جديد 5 ديسمبر: نص الشروة + الباقي على نزول 1% خلال 14 يوم وإلا ينشرى": dict(split=(.5, .01, 14, True)),
     "جديد 5 ديسمبر: نص الشروة + الباقي على نزول 1% خلال 14 يوم وإلا يتلغى": dict(split=(.5, .01, 14, False)),
 }

@@ -68,7 +68,7 @@ def S_dca(months):
     n = max(1, int(months * 21 / 10))  # شروة كل 10 أيام تداول (أسبوعين)
     return ("acc", lambda I, C, i, t, st, cash, g, cost: (0, BUDGET / n if t % 10 == 0 and t < n * 10 else 0))
 
-def S_smartdca(months, power, trim=None, dip=True, cap=4, rally=None, split=None, ref="s200"):
+def S_smartdca(months, power, trim=None, dip=True, cap=4, rally=None, split=None, ref="s200", dipdef=None):
     # استراتيجيتنا بميزانية: الحصة الأساسية × المضاعف، وشراء زيادة وقت الفرص، ونخلص الكاش خلال المدة تقريباً
     n = max(1, int(months * 21 / 10)); base = BUDGET / n
     def plan(I, C, i, t, st, cash, g, cost):
@@ -92,11 +92,11 @@ def S_smartdca(months, power, trim=None, dip=True, cap=4, rally=None, split=None
             elif t >= st["pdl"]:
                 st["pq"] = 0
         if sched:
-            full = 0 if I["rsi"][i] >= 70 else base * m * (2 if lab.dip(I, C, i) else 1)
+            full = 0 if I["rsi"][i] >= 70 else base * m * (2 if lab.dip(I, C, i, dipdef) else 1)
             if split and full:
                 st["pq"], st["ppx"], st["pdl"] = full * (1 - split[0]), C[i] * (1 - split[1]), t + split[2]; full *= split[0]
             bp += full
-        elif dip and lab.dip(I, C, i) and st["lastpx"] and C[i] <= st["lastpx"] * .985:
+        elif dip and lab.dip(I, C, i, dipdef) and st["lastpx"] and C[i] <= st["lastpx"] * .985:
             bp += base * m
         if t >= n * 10 * 2: bp = cash  # بعد ضعف المدة: اللي باقي ينحط كله
         return sp, bp
@@ -220,6 +220,7 @@ for m in (3, 6):
     STRATS[f"مقارنة: DCA ذكي {m} شهر قوة 12 حد 4"] = S_smartdca(m, 12)
     STRATS[f"جديد 28 نوفمبر: DCA ذكي {m} شهر حد 8 + انتظار بعد صعدة 5%"] = S_smartdca(m, 12, cap=8, rally=(.05, 4))
     STRATS[f"جديد 12 ديسمبر: DCA ذكي {m} شهر حد 8 على متوسط 250"] = S_smartdca(m, 12, cap=8, ref="s250")
+    STRATS[f"جديد 19 ديسمبر: DCA ذكي {m} شهر حد 8 نزول أوسع (معدل 4، RSI 40)"] = S_smartdca(m, 12, cap=8, dipdef=(4, 1.03, 40))
     STRATS[f"جديد 5 ديسمبر: DCA ذكي {m} شهر حد 8 + نص الشروة والباقي على نزول 1%"] = S_smartdca(m, 12, cap=8, split=(.5, .01, 10, True))
 
 def run(name, C, I, i0, i1):

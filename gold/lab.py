@@ -88,7 +88,7 @@ def xirr(flows):
         lo, hi = (m, hi) if npv(m) > 0 else (lo, m)
     return m
 
-def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=True, trim=(85, 30, .5), trail=None, rebuy=None, cap=S.get("max_mult", 4), gap=.015, xcool=0, mcap=None, rally=None, split=None, dipdef=None, log=None):
+def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=True, trim=(85, 30, .5), trail=None, rebuy=None, cap=S.get("max_mult", 4), gap=.015, xcool=0, mcap=None, rally=None, split=None, dipdef=None, dipx=2, log=None):
     # يرجع العائد السنوي. الأيام أرقام تداول (كل يوم تداول = 1.4 يوم تقويم تقريباً)
     g = cost = 0.0; last = lastpx = lastsell = sellpx = lastx = waitst = waitpx = None; flows = []; peak = 0; reserve = 0.0; buys = []; pend = None
     for i in range(i0, i1):
@@ -125,7 +125,8 @@ def run(C, I, i0, i1, every=14, scale="sma", power=12, dipbuy=True, skip_hot=Tru
             else:
                 waitst = None
         if due:
-            last = day; q = 0 if (skip_hot and I["rsi"][i] >= 70) else (2 if dip(I, C, i, dipdef) else 1)
+            last = day; hot = 70 if skip_hot is True else skip_hot  # فكرة 26 ديسمبر: حد RSI للتخطي (رقم) وحجم المضاعفة وقت النزول (dipx)
+            q = 0 if (hot and I["rsi"][i] >= hot) else (dipx if dip(I, C, i, dipdef) else 1)
         elif dipbuy and dip(I, C, i, dipdef) and lastpx and px <= lastpx * (1 - gap) and (lastx is None or day - lastx >= xcool):
             q = 1; lastx = day  # gap: كم لازم ينزل عن آخر شروة (الحي 1.5%)، xcool: أقل أيام بين الشروات الزيادة (فكرة 21 نوفمبر)
         if q:
@@ -154,6 +155,8 @@ def synthetic(C, n_paths, years, seed=7, block=20):
     return paths
 
 CANDIDATES = {
+    "جديد 26 ديسمبر: تخطي عند RSI 75": dict(skip_hot=75),
+    "جديد 26 ديسمبر: مضاعفة النزول ×3": dict(dipx=3),
     "جديد 19 ديسمبر: نزول أوسع (معدل 4، RSI 40)": dict(dipdef=(4, 1.03, 40)),
     "جديد 19 ديسمبر: نزول أضيق (معدل 6، RSI 30)": dict(dipdef=(6, 1.03, 30)),
     "الحالية (بدون رجوع، حد 8)": dict(),

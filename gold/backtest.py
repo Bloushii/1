@@ -35,8 +35,13 @@ for r in csv.DictReader(open(os.path.join(HERE, "data", "xauusd_1d.csv"))):
     d = date.fromisoformat(r["Datetime"][:10])
     if d.weekday() >= 5:  # شمعة الأحد القصيرة
         continue
-    rows.append((d, float(r["High"]), float(r["Low"]), float(r["Close"])))
-    O.append(float(r["Open"]))
+    c = float(r["Close"])
+    if c <= 0:  # سطر فاضي من مصدر البيانات
+        continue
+    # مصدر البيانات أحياناً يحط أصفار بالفتح والأعلى والأقل لليوم اللي ما خلص (30 ديسمبر 2026)، فالدعم يطلع 0. نحط السعر بدالها
+    h, l, o = (float(r[k]) or c for k in ("High", "Low", "Open"))
+    rows.append((d, h, l, c))
+    O.append(o)
 
 def rsi(closes, n=14):
     out, ag, al = [None] * len(closes), 0, 0

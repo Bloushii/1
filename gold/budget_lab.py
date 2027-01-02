@@ -68,7 +68,7 @@ def S_dca(months):
     n = max(1, int(months * 21 / 10))  # شروة كل 10 أيام تداول (أسبوعين)
     return ("acc", lambda I, C, i, t, st, cash, g, cost: (0, BUDGET / n if t % 10 == 0 and t < n * 10 else 0))
 
-def S_smartdca(months, power, trim=None, dip=True, cap=4, rally=None, split=None, ref="s200", dipdef=None, dipx=2, hot=70):
+def S_smartdca(months, power, trim=None, dip=True, cap=4, rally=None, split=None, ref="s200", dipdef=None, dipx=2, hot=70, xq=1):
     # استراتيجيتنا بميزانية: الحصة الأساسية × المضاعف، وشراء زيادة وقت الفرص، ونخلص الكاش خلال المدة تقريباً
     n = max(1, int(months * 21 / 10)); base = BUDGET / n
     def plan(I, C, i, t, st, cash, g, cost):
@@ -97,7 +97,7 @@ def S_smartdca(months, power, trim=None, dip=True, cap=4, rally=None, split=None
                 st["pq"], st["ppx"], st["pdl"] = full * (1 - split[0]), C[i] * (1 - split[1]), t + split[2]; full *= split[0]
             bp += full
         elif dip and lab.dip(I, C, i, dipdef) and st["lastpx"] and C[i] <= st["lastpx"] * .985:
-            bp += base * m
+            bp += base * m * xq  # xq: حجم الشروة الزيادة (فكرة 2 يناير)
         if t >= n * 10 * 2: bp = cash  # بعد ضعف المدة: اللي باقي ينحط كله
         return sp, bp
     return ("acc", plan)
@@ -221,6 +221,7 @@ for m in (3, 6):
     STRATS[f"جديد 28 نوفمبر: DCA ذكي {m} شهر حد 8 + انتظار بعد صعدة 5%"] = S_smartdca(m, 12, cap=8, rally=(.05, 4))
     STRATS[f"جديد 12 ديسمبر: DCA ذكي {m} شهر حد 8 على متوسط 250"] = S_smartdca(m, 12, cap=8, ref="s250")
     STRATS[f"جديد 26 ديسمبر: DCA ذكي {m} شهر حد 8 مضاعفة النزول ×3"] = S_smartdca(m, 12, cap=8, dipx=3)
+    STRATS[f"جديد 2 يناير: DCA ذكي {m} شهر حد 8 الشروة الزيادة ×2"] = S_smartdca(m, 12, cap=8, xq=2)
     STRATS[f"جديد 19 ديسمبر: DCA ذكي {m} شهر حد 8 نزول أوسع (معدل 4، RSI 40)"] = S_smartdca(m, 12, cap=8, dipdef=(4, 1.03, 40))
     STRATS[f"جديد 5 ديسمبر: DCA ذكي {m} شهر حد 8 + نص الشروة والباقي على نزول 1%"] = S_smartdca(m, 12, cap=8, split=(.5, .01, 10, True))
 
